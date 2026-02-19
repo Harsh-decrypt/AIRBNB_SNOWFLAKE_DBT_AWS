@@ -1,0 +1,38 @@
+CREATE FILE FORMAT IF NOT EXISTS csv_format
+TYPE = 'CSV'
+FIELD_DELIMITER = ','
+SKIP_HEADER = 1
+ERROR_ON_COLUMN_COUNT_MISMATCH = FALSE;
+
+SHOW FILE FORMATS;
+
+CREATE STORAGE INTEGRATION awsaccess
+TYPE = EXTERNAL_STAGE
+STORAGE_PROVIDER = 'S3'
+ENABLED = TRUE
+STORAGE_AWS_ROLE_ARN = 'arn:aws:iam::002404305327:role/snowflake_role_storage'
+STORAGE_ALLOWED_LOCATIONS = ('*');
+
+//CODE TO RETRIEVE THE ARN FOR THE IAM USER THAT WAS CREATED FOR OUR SNOWFLAKE ACCOUNT
+DESC INTEGRATION awsaccess; 
+//record the value storage_aws_iam_user_arn and value storage_aws_external_id
+
+CREATE OR REPLACE STAGE snowstage
+STORAGE_INTEGRATION = awsaccess
+FILE_FORMAT = csv_format
+URL='s3://amzn-s3-airbnb-harshs/source/';
+
+SHOW STAGES;
+
+COPY INTO BOOKINGS
+FROM @snowstage
+FILES = ('bookings.csv')
+
+COPY INTO HOSTS
+FROM @snowstage
+FILES = ('hosts.csv')
+
+COPY INTO LISTINGS
+FROM @snowstage
+FILES = 
+
